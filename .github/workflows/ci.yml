@@ -1,0 +1,39 @@
+name: Verify CLI and installed package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci
+      - run: npm run verify
+      - name: Pack and test the installed executable
+        run: |
+          work="$(mktemp -d)"
+          archive="$(npm pack --pack-destination "$work")"
+          mkdir "$work/install"
+          npm install --prefix "$work/install" --ignore-scripts "$work/$archive"
+          cd "$work"
+          ./install/node_modules/.bin/kerf info "$GITHUB_WORKSPACE/samples/calibration_cube.stl" >info.txt
+          test -s info.txt
+          ./install/node_modules/.bin/kerf slice "$GITHUB_WORKSPACE/samples/calibration_cube.stl" --layer 1 --svg layer.svg
+          grep -q '<svg' layer.svg
