@@ -26,6 +26,6 @@
   "author": "Aneesh Krishna Parthasarathy <aneeshkrishnaparthasarathy@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "livescript": "^1.6.1"
+    "livescript": "^1.6.0"
   }
 }
