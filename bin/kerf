@@ -71,7 +71,14 @@ function parseOpts(rawArgs) {
     else if (a === '--perimeters') opts.perimeters = parseInt(rawArgs[++i], 10);
     else if (a === '--svg') opts.svgPath = rawArgs[++i];
     else if (a === '--preview') opts.showPreview = true;
-    else if (a === '--layer') opts.previewLayer = parseInt(rawArgs[++i], 10);
+    else if (a === '--layer') {
+      const value = rawArgs[++i];
+      if (!/^\d+$/.test(value ?? '') || !Number.isSafeInteger(Number(value))) {
+        console.error('Error: --layer must be a non-negative integer.');
+        process.exit(1);
+      }
+      opts.previewLayer = Number(value);
+    }
     else if (a === '--adaptive') opts.adaptive = true;
   }
   return opts;
@@ -161,7 +168,7 @@ if (command === 'demo') {
   process.exit(0);
 }
 
-if (command === 'slice') {
+if (command === 'slice' || command === 'preview') {
   const filepath = args[1];
   if (!filepath) {
     console.error('Error: specify input mesh file to slice.');
@@ -194,17 +201,19 @@ if (command === 'slice') {
     ['Processing Latency', `${elapsedMs} ms`]
   ]));
 
-  if (opts.showPreview || opts.previewLayer !== null) {
-    const idx = opts.previewLayer !== null ? opts.previewLayer : Math.floor(result.layerCount / 2);
-    if (idx >= 0 && idx < result.layers.length) {
-      console.log('\n' + TerminalRenderer.renderLayer(result.layers[idx], 60, 26));
+  const renderPreview = command === 'preview' || opts.showPreview || opts.previewLayer !== null;
+  const idx = opts.previewLayer ?? Math.floor(result.layers.length / 2);
+  if (renderPreview || opts.svgPath) {
+    if (result.layers.length === 0 || idx >= result.layers.length) {
+      console.error(`Error: layer ${idx} out of range (${result.layers.length} available).`);
+      process.exit(1);
     }
-  }
-
-  if (opts.svgPath) {
-    const idx = opts.previewLayer !== null ? opts.previewLayer : Math.floor(result.layerCount / 2);
-    if (idx >= 0 && idx < result.layers.length) {
-      SVGExporter.writeFile(result.layers[idx], opts.svgPath);
+    const layer = result.layers[idx];
+    if (renderPreview) {
+      console.log('\n' + TerminalRenderer.renderLayer(layer, 60, 26));
+    }
+    if (opts.svgPath) {
+      SVGExporter.writeFile(layer, opts.svgPath);
       console.log(`\nExported layer ${idx} SVG preview: ${opts.svgPath}`);
     }
   }
