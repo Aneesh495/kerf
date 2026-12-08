@@ -65,7 +65,15 @@ function parseOpts(rawArgs) {
   for (let i = 1; i < rawArgs.length; i++) {
     const a = rawArgs[i];
     if (a === '-o' || a === '--out') opts.outPath = rawArgs[++i];
-    else if (a === '-l' || a === '--layer-height') opts.layerHeight = parseFloat(rawArgs[++i]);
+    else if (a === '-l' || a === '--layer-height') {
+      const value = rawArgs[++i] ?? '';
+      const height = Number(value);
+      if (!/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value) || !Number.isFinite(height) || height <= 0) {
+        console.error('Error: --layer-height must be a positive finite number in mm.');
+        process.exit(1);
+      }
+      opts.layerHeight = height;
+    }
     else if (a === '-i' || a === '--infill') opts.infillDensity = parseFloat(rawArgs[++i]);
     else if (a === '-p' || a === '--pattern') opts.infillPattern = rawArgs[++i];
     else if (a === '--perimeters') opts.perimeters = parseInt(rawArgs[++i], 10);
