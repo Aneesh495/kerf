@@ -33,6 +33,7 @@ jobs:
           mkdir "$work/install"
           npm install --prefix "$work/install" --ignore-scripts "$work/$archive"
           cd "$work"
+          node -e 'const assert = require("node:assert/strict"); const { KerfEngine, Vector3 } = require("./install/node_modules/kerf"); assert.equal(typeof KerfEngine, "function"); assert.equal(typeof Vector3, "function");'
           ./install/node_modules/.bin/kerf info "$GITHUB_WORKSPACE/samples/calibration_cube.stl" >info.txt
           test -s info.txt
           ./install/node_modules/.bin/kerf slice "$GITHUB_WORKSPACE/samples/calibration_cube.stl" --layer 1 --svg layer.svg
