@@ -1,6 +1,6 @@
 {
   "name": "kerf",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A 3D slicing, toolpath generation, and kinodynamic motion planning engine in LiveScript. It slices meshes, generates continuous infills, and exports optimized G-code",
   "main": "index.js",
   "bin": {
