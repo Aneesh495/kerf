@@ -57,3 +57,25 @@ describe "SVG Vector Export", ->
     assert.ok svg-text.endsWith("</svg>")
     assert.ok svg-text.includes("id=\"outer-boundaries\"")
     assert.ok svg-text.includes("id=\"infill\"")
+
+describe "SVG preview CLI", ->
+  test-case "rejects a missing SVG export path instead of silently succeeding", ->
+    { spawn-sync } = require 'node:child_process'
+    fs = require 'node:fs'
+    path = require 'node:path'
+    os = require 'node:os'
+    dir = fs.mkdtemp-sync(path.join(os.tmpdir!, 'kerf-svg-'))
+    cli = path.resolve(__dirname, '../bin/kerf')
+    mesh = path.resolve(__dirname, '../samples/calibration_cube.stl')
+    run = (rest) -> spawn-sync process.exec-path, [cli, 'preview', mesh].concat(rest), { cwd: dir, encoding: 'utf8' }
+    try
+      for args in [['--svg'], ['--svg', '--preview']]
+        result = run args
+        assert.equal result.status, 1
+        assert.ok result.stderr.includes('--svg requires an output path')
+      assert.deep-equal fs.readdir-sync(dir), []
+      accepted = run ['--svg', 'layer.svg', '--layer', '1']
+      assert.equal accepted.status, 0, accepted.stderr
+      assert.ok fs.read-file-sync(path.join(dir, 'layer.svg'), 'utf8').starts-with('<svg')
+    finally
+      fs.rm-sync(dir, { recursive: true, force: true })

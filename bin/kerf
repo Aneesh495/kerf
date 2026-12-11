@@ -77,7 +77,14 @@ function parseOpts(rawArgs) {
     else if (a === '-i' || a === '--infill') opts.infillDensity = parseFloat(rawArgs[++i]);
     else if (a === '-p' || a === '--pattern') opts.infillPattern = rawArgs[++i];
     else if (a === '--perimeters') opts.perimeters = parseInt(rawArgs[++i], 10);
-    else if (a === '--svg') opts.svgPath = rawArgs[++i];
+    else if (a === '--svg') {
+      const value = rawArgs[++i];
+      if (!value || value.startsWith('-')) {
+        console.error('Error: --svg requires an output path.');
+        process.exit(1);
+      }
+      opts.svgPath = value;
+    }
     else if (a === '--preview') opts.showPreview = true;
     else if (a === '--layer') {
       const value = rawArgs[++i];
