@@ -79,3 +79,19 @@ describe "SVG preview CLI", ->
       assert.ok fs.read-file-sync(path.join(dir, 'layer.svg'), 'utf8').starts-with('<svg')
     finally
       fs.rm-sync(dir, { recursive: true, force: true })
+
+describe "Infill density CLI", ->
+  test-case "rejects malformed densities instead of slicing with a different value", ->
+    { spawn-sync } = require 'node:child_process'
+    path = require 'node:path'
+    cli = path.resolve(__dirname, '../bin/kerf')
+    mesh = path.resolve(__dirname, '../samples/calibration_cube.stl')
+    run = (rest) -> spawn-sync process.exec-path, [cli, 'preview', mesh].concat(rest), { encoding: 'utf8' }
+    for args in [['--infill'], ['--infill', '0.25oops'], ['--infill', 'NaN'], ['--infill', '-0.1'], ['--infill', '1.1'], ['--infill', '0x1']]
+      result = run args
+      assert.equal result.status, 1, args.join(' ')
+      assert.ok result.stderr.includes('--infill must be a finite number from 0 to 1')
+    for [density, label] in [['0', '0%'], ['.25', '25%'], ['1', '100%']]
+      accepted = run ['--infill', density]
+      assert.equal accepted.status, 0, accepted.stderr
+      assert.ok accepted.stdout.includes(label + ' (rectilinear)')
