@@ -95,3 +95,19 @@ describe "Infill density CLI", ->
       accepted = run ['--infill', density]
       assert.equal accepted.status, 0, accepted.stderr
       assert.ok accepted.stdout.includes(label + ' (rectilinear)')
+
+
+describe "Perimeter count CLI", ->
+  test-case "rejects perimeter counts the slicer cannot represent", ->
+    { spawn-sync } = require 'node:child_process'
+    path = require 'node:path'
+    cli = path.resolve(__dirname, '../bin/kerf')
+    mesh = path.resolve(__dirname, '../samples/calibration_cube.stl')
+    run = (rest) -> spawn-sync process.exec-path, [cli, 'preview', mesh, '--perimeters'].concat(rest), { encoding: 'utf8' }
+    for args in [['2.5'], ['2junk'], ['0'], ['-1'], ['9007199254740992'], []]
+      result = run args
+      assert.equal result.status, 1, args.join(' ')
+      assert.ok result.stderr.includes('--perimeters must be a positive safe integer')
+    for value in ['1', '2']
+      result = run [value]
+      assert.equal result.status, 0, result.stderr
