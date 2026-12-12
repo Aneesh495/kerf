@@ -84,7 +84,15 @@ function parseOpts(rawArgs) {
       opts.infillDensity = density;
     }
     else if (a === '-p' || a === '--pattern') opts.infillPattern = rawArgs[++i];
-    else if (a === '--perimeters') opts.perimeters = parseInt(rawArgs[++i], 10);
+    else if (a === '--perimeters') {
+      const value = rawArgs[++i] ?? '';
+      const count = Number(value);
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(count) || count <= 0) {
+        console.error('Error: --perimeters must be a positive safe integer.');
+        process.exit(1);
+      }
+      opts.perimeters = count;
+    }
     else if (a === '--svg') {
       const value = rawArgs[++i];
       if (!value || value.startsWith('-')) {
