@@ -74,7 +74,15 @@ function parseOpts(rawArgs) {
       }
       opts.layerHeight = height;
     }
-    else if (a === '-i' || a === '--infill') opts.infillDensity = parseFloat(rawArgs[++i]);
+    else if (a === '-i' || a === '--infill') {
+      const value = rawArgs[++i] ?? '';
+      const density = Number(value);
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value) || !Number.isFinite(density) || density < 0 || density > 1) {
+        console.error('Error: --infill must be a finite number from 0 to 1.');
+        process.exit(1);
+      }
+      opts.infillDensity = density;
+    }
     else if (a === '-p' || a === '--pattern') opts.infillPattern = rawArgs[++i];
     else if (a === '--perimeters') opts.perimeters = parseInt(rawArgs[++i], 10);
     else if (a === '--svg') {
