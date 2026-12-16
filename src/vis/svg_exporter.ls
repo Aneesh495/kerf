@@ -9,16 +9,27 @@ class SVGExporter
     height = opts.height or 800
     margin = opts.margin or 40
 
-    # Calculate layer bounding box
+    # World bounds must include every primitive the SVG is going to draw.
     min-x = Infinity; max-x = -Infinity
     min-y = Infinity; max-y = -Infinity
+    include-point = (point) ->
+      if point.x < min-x then min-x := point.x
+      if point.x > max-x then max-x := point.x
+      if point.y < min-y then min-y := point.y
+      if point.y > max-y then max-y := point.y
 
     for island in layer.islands
-      b = island.contour.get-bounds!
-      if b.min-x < min-x then min-x = b.min-x
-      if b.max-x > max-x then max-x = b.max-x
-      if b.min-y < min-y then min-y = b.min-y
-      if b.max-y > max-y then max-y = b.max-y
+      for point in island.contour.points then include-point point
+      for hole in island.holes
+        for point in hole.points then include-point point
+    for poly in layer.perimeters
+      for point in poly.points then include-point point
+    for segments in [layer.travel-moves, layer.infill-paths]
+      for seg in segments
+        include-point seg.p1
+        include-point seg.p2
+    if min-x is Infinity
+      min-x = max-x = min-y = max-y = 0
 
     span-x = Math.max 1.0, (max-x - min-x)
     span-y = Math.max 1.0, (max-y - min-y)
