@@ -58,6 +58,21 @@ describe "SVG Vector Export", ->
     assert.ok svg-text.includes("id=\"outer-boundaries\"")
     assert.ok svg-text.includes("id=\"infill\"")
 
+  test-case "fits rendered travel paths with and without an island outline", ->
+    layer = new SliceLayer 2, 0.4, 0.2
+    layer.travel-moves.push new Segment2D(new Point2D(-5, -5), new Point2D(10, 10))
+    opts = {width: 100, height: 100, margin: 10}
+    expected = '<line x1="10.00" y1="90.00" x2="90.00" y2="10.00"/>'
+    assert.ok (SVGExporter.export-layer-to-svg layer, opts).includes expected
+
+    layer.add-island new IslandNode new Polygon2D [
+      new Point2D 0, 0
+      new Point2D 5, 0
+      new Point2D 5, 5
+      new Point2D 0, 5
+    ]
+    assert.ok (SVGExporter.export-layer-to-svg layer, opts).includes expected
+
 describe "SVG preview CLI", ->
   test-case "rejects a missing SVG export path instead of silently succeeding", ->
     { spawn-sync } = require 'node:child_process'
