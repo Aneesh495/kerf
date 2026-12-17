@@ -126,3 +126,27 @@ describe "Perimeter count CLI", ->
     for value in ['1', '2']
       result = run [value]
       assert.equal result.status, 0, result.stderr
+
+describe "G-code output CLI", ->
+  test-case "requires a path after either output flag and never consumes another option", ->
+    { spawn-sync } = require 'node:child_process'
+    fs = require 'node:fs'
+    path = require 'node:path'
+    os = require 'node:os'
+    dir = fs.mkdtemp-sync(path.join(os.tmpdir!, 'kerf-out-'))
+    cli = path.resolve(__dirname, '../bin/kerf')
+    mesh = path.resolve(__dirname, '../samples/calibration_cube.stl')
+    run = (rest) -> spawn-sync process.exec-path, [cli, 'slice', mesh].concat(rest), { cwd: dir, encoding: 'utf8' }
+    try
+      for flag in ['-o', '--out']
+        for args in [[flag], [flag, '--svg', 'layer.svg']]
+          result = run args
+          assert.equal result.status, 1, args.join(' ')
+          assert.ok result.stderr.includes(flag + ' requires an output path')
+          assert.deep-equal fs.readdir-sync(dir), []
+      accepted = run ['--out', 'cube.gcode', '--svg', 'layer.svg']
+      assert.equal accepted.status, 0, accepted.stderr
+      assert.ok fs.read-file-sync(path.join(dir, 'cube.gcode'), 'utf8').length > 0
+      assert.ok fs.read-file-sync(path.join(dir, 'layer.svg'), 'utf8').starts-with('<svg')
+    finally
+      fs.rm-sync(dir, { recursive: true, force: true })
