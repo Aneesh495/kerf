@@ -64,8 +64,14 @@ function parseOpts(rawArgs) {
 
   for (let i = 1; i < rawArgs.length; i++) {
     const a = rawArgs[i];
-    if (a === '-o' || a === '--out') opts.outPath = rawArgs[++i];
-    else if (a === '-l' || a === '--layer-height') {
+    if (a === '-o' || a === '--out') {
+      const value = rawArgs[++i];
+      if (!value || value.startsWith('-')) {
+        console.error(`Error: ${a} requires an output path.`);
+        process.exit(1);
+      }
+      opts.outPath = value;
+    } else if (a === '-l' || a === '--layer-height') {
       const value = rawArgs[++i] ?? '';
       const height = Number(value);
       if (!/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value) || !Number.isFinite(height) || height <= 0) {
