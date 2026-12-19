@@ -89,7 +89,19 @@ function parseOpts(rawArgs) {
       }
       opts.infillDensity = density;
     }
-    else if (a === '-p' || a === '--pattern') opts.infillPattern = rawArgs[++i];
+    else if (a === '-p' || a === '--pattern') {
+      const value = rawArgs[++i];
+      const patterns = ['rectilinear', 'gyroid', 'honeycomb', 'grid', 'concentric', 'hilbert'];
+      if (!value || value.startsWith('-')) {
+        console.error(`Error: ${a} requires a pattern name (${patterns.join(', ')}).`);
+        process.exit(1);
+      }
+      if (!patterns.includes(value.toLowerCase())) {
+        console.error(`Error: unknown infill pattern '${value}'. Choose one of: ${patterns.join(', ')}.`);
+        process.exit(1);
+      }
+      opts.infillPattern = value;
+    }
     else if (a === '--perimeters') {
       const value = rawArgs[++i] ?? '';
       const count = Number(value);
