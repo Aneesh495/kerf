@@ -150,3 +150,31 @@ describe "G-code output CLI", ->
       assert.ok fs.read-file-sync(path.join(dir, 'layer.svg'), 'utf8').starts-with('<svg')
     finally
       fs.rm-sync(dir, { recursive: true, force: true })
+
+describe "Infill pattern CLI", ->
+  test-case "rejects unknown or missing infill patterns instead of slicing rectilinear", ->
+    { spawn-sync } = require 'node:child_process'
+    fs = require 'node:fs'
+    path = require 'node:path'
+    os = require 'node:os'
+    dir = fs.mkdtemp-sync(path.join(os.tmpdir!, 'kerf-pattern-'))
+    cli = path.resolve(__dirname, '../bin/kerf')
+    mesh = path.resolve(__dirname, '../samples/calibration_cube.stl')
+    run = (command, rest) -> spawn-sync process.exec-path, [cli, command, mesh].concat(rest), { cwd: dir, encoding: 'utf8' }
+    try
+      for args in [['--pattern', 'bogus'], ['-p', 'gyriod'], ['--pattern', ''], ['--pattern'], ['--pattern', '--preview']]
+        result = run 'slice', args.concat ['--out', 'cube.gcode']
+        assert.equal result.status, 1, args.join(' ')
+        assert.ok (result.stderr.includes('infill pattern') or result.stderr.includes('requires a pattern name')), result.stderr
+        assert.deep-equal fs.readdir-sync(dir), []
+      preview = run 'preview', ['--pattern', 'bogus']
+      assert.equal preview.status, 1
+      demo = spawn-sync process.exec-path, [cli, 'demo', '--pattern', 'bogus'], { cwd: dir, encoding: 'utf8' }
+      assert.equal demo.status, 1
+      assert.ok demo.stderr.includes("unknown infill pattern 'bogus'"), demo.stderr
+      for name in ['rectilinear', 'gyroid', 'honeycomb', 'grid', 'concentric', 'hilbert', 'GRID']
+        accepted = run 'slice', ['--pattern', name]
+        assert.equal accepted.status, 0, accepted.stderr
+        assert.ok accepted.stdout.includes("(" + name + ")"), accepted.stdout
+    finally
+      fs.rm-sync(dir, { recursive: true, force: true })
