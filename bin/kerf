@@ -49,7 +49,7 @@ if (args.length === 0 || args.includes('-h') || args.includes('--help')) {
 
 const command = args[0];
 
-function parseOpts(rawArgs) {
+function parseOpts(rawArgs, optionStart) {
   const opts = {
     layerHeight: 0.2,
     infillDensity: 0.20,
@@ -62,7 +62,7 @@ function parseOpts(rawArgs) {
     adaptive: false
   };
 
-  for (let i = 1; i < rawArgs.length; i++) {
+  for (let i = optionStart; i < rawArgs.length; i++) {
     const a = rawArgs[i];
     if (a === '-o' || a === '--out') {
       const value = rawArgs[++i];
@@ -129,6 +129,10 @@ function parseOpts(rawArgs) {
       opts.previewLayer = Number(value);
     }
     else if (a === '--adaptive') opts.adaptive = true;
+    else {
+      console.error(`Error: unknown option or argument: ${a}`);
+      process.exit(1);
+    }
   }
   return opts;
 }
@@ -176,7 +180,7 @@ if (command === 'info') {
 }
 
 if (command === 'demo') {
-  const opts = parseOpts(args);
+  const opts = parseOpts(args, 1);
   console.log(AsciiArt.BANNER);
   console.log('  Running end-to-end digital fabrication pipeline demonstration...\n');
 
@@ -223,7 +227,7 @@ if (command === 'slice' || command === 'preview') {
     console.error('Error: specify input mesh file to slice.');
     process.exit(1);
   }
-  const opts = parseOpts(args);
+  const opts = parseOpts(args, 2);
   const mesh = loadMesh(filepath);
 
   const engine = new KerfEngine({
