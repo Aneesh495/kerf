@@ -135,3 +135,11 @@ describe "AABB3D Bounds & Units", ->
     assert.strictEqual nm, 12345678
     mm = Units.nm-to-mm nm
     assert-approx mm, 12.345678, 1e-6
+
+describe "Approximate numeric assertions", ->
+  test-case "rejects non-finite operands and tolerances", ->
+    for bad in [NaN, Infinity, -Infinity]
+      assert.throws (-> assert-approx bad, 1)
+      assert.throws (-> assert-approx 1, bad)
+      assert.throws (-> assert-approx 1, 2, bad)
+    assert-approx 1.001, 1, 0.002
