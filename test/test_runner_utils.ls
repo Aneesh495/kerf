@@ -36,7 +36,7 @@ test-case = (name, fn) ->
 
 assert-approx = (actual, expected, eps = 1e-6, msg = '') ->
   diff = Math.abs(actual - expected)
-  if diff > eps
+  if not (Number.isFinite(actual) and Number.isFinite(expected) and Number.isFinite(eps)) or eps < 0 or diff > eps
     throw new Error "Assertion failed: expected #{expected} approx (+/- #{eps}), got #{actual}. #{msg}"
 
 get-summary = ->
