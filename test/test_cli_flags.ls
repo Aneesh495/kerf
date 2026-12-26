@@ -27,3 +27,25 @@ describe 'CLI option validation', ->
     result = run-cli ['slice', mesh, '--layer-height', '0.5']
     assert.strictEqual result.status, 0, result.stderr
     assert.match result.stdout, /Layer Height:\s+0\.5 mm/
+
+
+describe 'CLI output write failures', ->
+  test-case 'reports an unwritable G-code path without a stack trace', ->
+    result = run-cli ['slice', mesh, '--out', '/no/such/dir/out.gcode']
+    assert.strictEqual result.status, 1
+    assert.match result.stderr, /could not write G-code to \/no\/such\/dir\/out\.gcode: ENOENT/
+    assert.doesNotMatch result.stderr, /\n\s+at /
+    assert.doesNotMatch result.stdout, /Saved production G-code/
+
+  test-case 'reports a directory used as the G-code path', ->
+    result = run-cli ['slice', mesh, '--out', os.tmpdir!]
+    assert.strictEqual result.status, 1
+    assert.match result.stderr, /could not write G-code to .*: EISDIR/
+    assert.doesNotMatch result.stderr, /\n\s+at /
+
+  test-case 'reports an unwritable SVG path without a stack trace', ->
+    result = run-cli ['slice', mesh, '--svg', '/no/such/dir/out.svg']
+    assert.strictEqual result.status, 1
+    assert.match result.stderr, /could not write SVG preview to \/no\/such\/dir\/out\.svg: ENOENT/
+    assert.doesNotMatch result.stderr, /\n\s+at /
+    assert.doesNotMatch result.stdout, /Exported layer/
