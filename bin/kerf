@@ -19,6 +19,17 @@ const {
   GcodeInterpreter
 } = require('../src/index');
 
+
+function writeOutput(filepath, content, label) {
+  try {
+    fs.writeFileSync(filepath, content, 'utf8');
+  } catch (err) {
+    const reason = err && err.code ? err.code : (err && err.message ? err.message : String(err));
+    console.error(`Error: could not write ${label} to ${filepath}: ${reason}`);
+    process.exit(1);
+  }
+}
+
 const args = process.argv.slice(2);
 
 function printHelp() {
@@ -266,13 +277,13 @@ if (command === 'slice' || command === 'preview') {
       console.log('\n' + TerminalRenderer.renderLayer(layer, 60, 26));
     }
     if (opts.svgPath) {
-      SVGExporter.writeFile(layer, opts.svgPath);
+      writeOutput(opts.svgPath, SVGExporter.exportLayerToSvg(layer), 'SVG preview');
       console.log(`\nExported layer ${idx} SVG preview: ${opts.svgPath}`);
     }
   }
 
   if (opts.outPath) {
-    fs.writeFileSync(opts.outPath, result.gcode, 'utf8');
+    writeOutput(opts.outPath, result.gcode, 'G-code');
     console.log(`\nSaved production G-code: ${opts.outPath}`);
   }
 
